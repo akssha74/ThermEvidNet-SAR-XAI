@@ -89,7 +89,7 @@ def make_fig1_architecture():
     box(9.00, 1.86, 3.52, 2.02, "Exact Additive Decision Law",
         "$z = w_1\\tilde{E}_{\\mathrm{hot}} + w_2\\tilde{E}_{\\mathrm{shape}} + w_3\\tilde{E}_{\\mathrm{ctx}} - w_4\\tilde{E}_{\\mathrm{veto}} + b$\n"
         "$w_k = \\mathrm{softplus}(\\theta_k) > 0$,   $\\hat{p} = \\sigma(z)$\n"
-        "Zero post-hoc error (0.00) & 0 ms XAI\n"
+        "Exact 4-cue explanation in one forward pass\n"
         "Test-time operator veto control ($\\alpha_{\\mathrm{veto}}$)",
         fc="#E8F6F3", ec=C_TE, lw=1.9, title_color=C_TE, title_sz=9.7, sub_sz=7.9)
 
@@ -145,7 +145,7 @@ def make_fig2_qualitative():
     gs = GridSpec(n_rows, 8, width_ratios=[1.12, 1.0, 1.0, 1.0, 1.0, 1.0, 0.30, 1.48], wspace=0.07, hspace=0.20)
 
     col_titles = [
-        "(a) Thermal Input\nGT (green) / Clutter (red)",
+        "(a) Thermal Input\nGT (green), Clutter (red)",
         "(b) Black-Box\nGrad-CAM",
         "(c) Black-Box\nLayerCAM",
         "(d) ThermEvidNet\n$E_{\\mathrm{hot}}$ (Thermal)",
@@ -164,7 +164,7 @@ def make_fig2_qualitative():
 
         # Col 0: Input + GT + clutter marker
         ax = fig.add_subplot(gs[r, 0])
-        ax.imshow(img, cmap="gray", vmin=0, vmax=1)
+        ax.imshow(img, cmap="gray", vmin=0, vmax=1, aspect="auto")
         for bx1, by1, bx2, by2 in meta["boxes"]:
             ax.add_patch(patches.Rectangle((bx1 - 3, by1 - 3), (bx2 - bx1) + 6, (by2 - by1) + 6,
                                            lw=1.6, ec="#2ECC71", fc="none"))
@@ -172,15 +172,16 @@ def make_fig2_qualitative():
         ax.add_patch(patches.Circle((cx, cy), radius=15, lw=1.6, ec="#E74C3C", fc="none", ls="--"))
         ax.set_ylabel(f"{ds_label}\n#{j+1}", fontweight="bold", fontsize=10.2)
         ax.set_xticks([]); ax.set_yticks([])
-        if r == 0: ax.set_title(col_titles[0], fontsize=9.5, fontweight="bold")
+        if r == 0: ax.set_title(col_titles[0], fontsize=8.8, fontweight="bold")
 
-        # Col 1-2: Grad-CAM & LayerCAM overlays
+        # Col 1-2: Grad-CAM & LayerCAM maps rendered directly at full contrast on the same
+        # light-background YlOrRd scale as E_hot (col 3) for a visually fair comparison
         for c_idx, sal in [(1, sal_gc), (2, sal_lc)]:
             ax = fig.add_subplot(gs[r, c_idx])
-            ax.imshow(img, cmap="gray", vmin=0, vmax=1)
-            ax.imshow(sal, cmap="inferno", alpha=0.55, vmin=0, vmax=1)
+            vmax = max(float(sal.max()), 1e-6)
+            ax.imshow(sal, cmap="YlOrRd", vmin=0, vmax=vmax, aspect="auto")
             ax.set_xticks([]); ax.set_yticks([])
-            if r == 0: ax.set_title(col_titles[c_idx], fontsize=9.5, fontweight="bold")
+            if r == 0: ax.set_title(col_titles[c_idx], fontsize=9.2, fontweight="bold")
 
         # Col 3-5: ThermEvidNet decomposed maps
         for c_idx, emap, cmap in [(3, e_hot, "YlOrRd"), (4, e_shape, "viridis"), (5, e_veto, "Reds")]:
